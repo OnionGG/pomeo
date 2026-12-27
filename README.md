@@ -4,9 +4,10 @@ A daily blackout poetry game. One page from a classic book each day: keep a few 
 
 Open `index.html` in a browser. There is nothing to install or build. It is laid out for iPhone first.
 
-The look is paper and ink: black, white and greys. The red quill is the only colour.
+The look is chunky pixel art: a wooden table, eggshell pages, parchment lettering and a green book with a gold P.
 
 - `art.js` draws the table, logo, avatar and icons in code
+- `sound.js` makes every sound
 - `data.js` holds the daily pages, challenges and sample poems
 - `app.js` runs the front page, menu and game
 - `icon.png` and `icon-192.png` are drawn by `Art.icon()`
