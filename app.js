@@ -23,7 +23,7 @@ const locate=(p,t)=>{const w=words(p).map(low);let i=-1;return t.split(' ').map(
 const others=n=>{const p=pageFor(n);return p.poems.map((t,i)=>{const keep=locate(p,t),bonus=meets(p,keep),s=SAMPLES[i];return{id:n+'-'+i,name:s.name,keep,text:t,bonus,score:Math.round(s.roses*(bonus?BONUS:1))}})};
 const ranked=n=>others(n).sort((a,b)=>b.score-a.score);
 // a strip of the real page, blacked out, trimmed to the lines around the poem
-function strip(p,keep,pad=3){const w=words(p),a=Math.max(0,keep[0]-pad),z=Math.min(w.length-1,keep.at(-1)+pad),k=new Set(keep);let h='',last=a-1,run=0;for(let i=a;i<=z;i++){if(k.has(i)){h+=`<b>${esc(bare(w[i]))}</b> `;run=0}else if(++run<=5)h+=`<i>${esc(w[i])} </i>`}return`<p class="black" aria-label="${esc(poem(p,keep))}">${h}</p>`}
+function strip(p,keep,pad=3){const w=words(p),a=Math.max(0,keep[0]-pad),z=Math.min(w.length-1,keep.at(-1)+pad),k=new Set(keep);let h='',last=a-1,run=0;for(let i=a;i<=z;i++){if(k.has(i)){h=k.has(i-1)&&i>a?h.replace(/<\/b> $/,` ${esc(bare(w[i]))}</b> `):h+`<b>${esc(bare(w[i]))}</b> `;run=0}else if(++run<=5)h+=`<i>${esc(w[i])} </i>`}return`<p class="black" aria-label="${esc(poem(p,keep))}">${h}</p>`}
 const pics=()=>document.querySelectorAll('[data-pic]').forEach(e=>{e.replaceWith(Art.pic(e.dataset.pic,+e.dataset.s||3))});
 const pic=(n,s=3)=>`<span data-pic="${n}" data-s="${s}"></span>`;
 const roses=n=>`<span class="roses">${n} ${pic('rose',2)}</span>`;
@@ -35,8 +35,13 @@ const left=()=>{const d=new Date(),m=Math.ceil((new Date(d.getFullYear(),d.getMo
 /* ---------- front page ---------- */
 function front(){const n=today()-1,p=pageFor(n),b=ranked(n)[0];$('#front h1').replaceChildren(Art.logo());
   $('#best').innerHTML=`<h2>Yesterday’s best Pomeo</h2><p class="from">${esc(p.book)}<br>${esc(p.by)}, ${p.year}</p>${strip(p,b.keep,2)}<div class="who"><span>by ${esc(b.name)}</span>${roses(b.score)}</div>`;pics()}
-function open(){if(document.body.classList.contains('open'))return;document.body.classList.add('open');Art.scatter(true);Snd.enter();app.hidden=false;go('menu');app.classList.add('arrive')}
-function close(){document.body.classList.remove('open');app.hidden=true;Art.scatter(false);front();$('#start').focus({preventScroll:true})}
+// the logo never leaves: it glides from one screen's place to the other's while everything else clears
+function glide(from,to){if(!from||!to||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=e=>{const r=e.r||e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]},[x,y]=c(from),[X,Y]=c(to);
+  to.animate([{transform:`translate(${x-X}px,${y-Y}px) rotate(${from.a}rad) scale(${from.w/to.offsetWidth})`},{transform:'none'}],{duration:950,easing:'cubic-bezier(.65,0,.2,1)'});
+  to.querySelectorAll('canvas').forEach((n,i)=>{const a=n.getAnimations()[0];if(a&&from.t[i]!=null)a.currentTime=from.t[i]})}
+const spot=e=>{if(!e)return null;const m=new DOMMatrix(getComputedStyle(e.parentElement).transform);return{r:e.getBoundingClientRect(),w:e.offsetWidth,a:Math.atan2(m.b,m.a),t:[...e.querySelectorAll('canvas')].map(n=>n.getAnimations()[0]?.currentTime)}};
+function open(){if(document.body.classList.contains('open'))return;const was=spot($('#front .logo'));document.body.classList.add('open');Art.scatter(true);Snd.enter();app.hidden=false;go('menu');app.classList.add('arrive');glide(was,$('#mark .logo'))}
+function close(){const was=spot($('#mark .logo'));document.body.classList.remove('open');app.hidden=true;Art.scatter(false);front();glide(was,$('#front .logo'));$('#start').focus({preventScroll:true})}
 
 /* ---------- screens ---------- */
 const head=t=>`<div class="bar"><button class="dim" data-go="menu">Back</button><h2>${t}</h2></div>`;
@@ -55,9 +60,12 @@ menu(){const n=today(),p=pageFor(n),done=S.poems[n];app.classList.add('menu');
 play(){const n=today(),p=pageFor(n);if(S.poems[n])return go('result');if(S.draft?.day!==n)S.draft={day:n,keep:[],marks:[]};S.draft.marks??=[];dark=false;
   app.classList.add('writing');app.innerHTML=`${plate(n,'<button class="dim" id="clear">Clear</button>')}<div class="panel rule" id="rule"><span><small></small>${esc(p.rule)}</span><button class="red" id="ink">Black out</button></div>
   <div class="book"><div class="cover" aria-hidden="true"><span id="p"></span>${esc(p.book)}</div><article class="page"><h3>${esc(p.book)}, ${esc(p.by)}, ${p.year}</h3><div class="words">${words(p).map((w,i)=>`<button data-w="${i}" aria-pressed="false">${inked(w)}</button>`).join('<wbr>')}</div></article></div>
-  ${S.hush?'':`<button id="hush" aria-label="Dismiss"><span id="him"></span><span class="say">Here for the poetry? Just make the best poem you can.<br>Here to compete? Take on the challenge for ×${BONUS} roses.<small>Tap to close</small></span></button>`}`;
+  ${S.hush?'':`<button id="hush" ><span id="him"></span><span class="say"></span></button>`}`;
   app.classList.add('fresh');$('#p').append(Art.mark());$('.cover').addEventListener('animationend',e=>e.currentTarget.remove());Snd.book();clearTimeout(V.c);V.c=setTimeout(()=>$('.cover')&&(Snd.cover(),Snd.flourish()),1000);
-  if(!S.hush){$('#him').append(Art.avatar('talk',2));$('#hush').onclick=()=>{S.hush=true;save();$('#hush').classList.add('bye');setTimeout(()=>$('#hush')?.remove(),320)}}
+  if(!S.hush){// the page blurs and he explains, one short thing at a time. Plain wording for now: his voice is for the owner to write
+    const say=[['proud','This is blackout poetry.','Tap the words you want to keep and black out the rest. What’s left is your poem.','Next'],['sly','Two ways to play.',`Here for the poetry? Just make the best poem you can.<br><br>Here to compete? Take on the challenge for ×${BONUS} roses.`,'Start']];let k=0;
+    const speak=()=>{const[m,a,b,c]=say[k];$('#him').replaceChildren(Art.avatar('talk'));setTimeout(()=>$('#him')?.replaceChildren(Art.avatar(m)),900);$('#hush .say').innerHTML=`<strong>${a}</strong>${b}<small>${c}</small>`};speak();
+    $('#hush').onclick=()=>{if(++k<say.length)return speak();S.hush=true;save();$('#hush').classList.add('bye');setTimeout(()=>$('#hush')?.remove(),450)}}
   $('.words').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;if(dark)return;
     // tap: keep the word. Again: keep its punctuation too, if it has any. Again: let it go
     const i=+b.dataset.w,k=S.draft.keep,m=S.draft.marks,at=k.indexOf(i);if(at<0){k.push(i);Snd.word()}else if(marked(words(p)[i])&&!m.includes(i)){m.push(i);Snd.word()}else{k.splice(at,1);S.draft.marks=m.filter(x=>x!==i);Snd.drop()}paint()};
@@ -83,11 +91,14 @@ mine(){const e=Object.entries(S.poems).sort((a,b)=>b[0]-a[0]);
   $('#pen').value=S.name;$('#pen').oninput=e=>{S.name=e.target.value;save()}},
 help(){app.innerHTML=`${head('How to play')}<div class="host"><span id="him"></span><p class="say">One page from a classic book. One poem. Every day.</p></div><div class="panel"><ol><li>Everyone gets the same page from a classic book.</li><li>Tap the words you want to keep. They read in page order. Tap again to keep a word’s punctuation too, and once more to let it go.</li><li>Black out the rest. What is left is your Pomeo. Hold a blacked-out word to peek under the ink.</li><li>Follow the day’s challenge if you like. It multiplies your roses by ${BONUS}.</li><li>Give other poems one, two or three roses. The best one is on the front page tomorrow.</li></ol></div><button class="red" data-go="play">Play today’s Pomeo</button>`;$('#him').append(Art.avatar('proud'))}};
 const sorted=()=>[...S.draft.keep].sort((a,b)=>a-b);
-function paint(){const p=pageFor(S.draft.day),k=sorted(),met=meets(p,k);save();app.querySelectorAll('[data-w]').forEach(b=>{const i=+b.dataset.w;b.setAttribute('aria-pressed',k.includes(i));b.classList.toggle('marked',S.draft.marks.includes(i))});if(!dark)app.querySelectorAll('.inkbar').forEach(b=>b.remove());
+function paint(){const p=pageFor(S.draft.day),k=sorted(),met=meets(p,k);save();app.querySelectorAll('[data-w]').forEach(b=>{const i=+b.dataset.w;b.setAttribute('aria-pressed',k.includes(i));b.classList.toggle('marked',S.draft.marks.includes(i))});joins();if(!dark)app.querySelectorAll('.inkbar').forEach(b=>b.remove());
   $('.page').classList.toggle('dark',dark);if(met&&!$('#rule').classList.contains('on')&&V.live)Snd.met();$('#rule').classList.toggle('on',met);$('#rule small').textContent=(met?`Challenge met, ×${BONUS}`:'Challenge')+(k.length?`, ${real(p,k).length} word${real(p,k).length===1?'':'s'}`:'');
   $('#ink').disabled=!k.length;$('#clear').disabled=!k.length;$('#clear').textContent=dark?'Edit':'Clear';$('#ink').textContent=dark?'Finish':'Black out'}
+// kept words that sit side by side on a line stay joined, unless there is a dropped mark between them
+function joins(){const B=[...app.querySelectorAll('.words button')],on=b=>b?.getAttribute('aria-pressed')==='true',edge=(b,last)=>{const t=b.textContent,x=b.querySelector('b').textContent;return b.classList.contains('marked')||(last?t.endsWith(x):t.startsWith(x))};
+  B.forEach((b,i)=>{const n=B[i+1];b.classList.toggle('join',!!(on(b)&&on(n)&&b.offsetTop===n.offsetTop&&edge(b,true)&&edge(n,false)))})}
 // one solid bar of ink per line, so there are no seams. With a time, the pen crosses one full line, then the next, faster and faster
-function bars(ms=0){const box=$('.words');if(!box)return 0;box.querySelectorAll('.inkbar').forEach(b=>b.remove());const L=new Map;
+function bars(ms=0){const box=$('.words');if(!box)return 0;joins();box.querySelectorAll('.inkbar').forEach(b=>b.remove());const L=new Map;
   for(const b of box.querySelectorAll('button')){const y=b.offsetTop,l=L.get(y)||{a:1e9,z:0,h:b.offsetHeight};l.a=Math.min(l.a,b.offsetLeft);l.z=Math.max(l.z,b.offsetLeft+b.offsetWidth);L.set(y,l)}
   const at=i=>ms*Math.sqrt(i/L.size);[...L].forEach(([y,l],i)=>{const d=document.createElement('i');d.className='inkbar';d.style.cssText=`top:${y}px;left:${l.a-1}px;width:${l.z-l.a+2}px;height:${l.h}px;`+(ms?`animation:stroke ${at(i+1)-at(i)}ms linear ${at(i)}ms backwards`:'');box.append(d)});return L.size}
 // press and hold a blacked-out word to peek at what was there
@@ -96,7 +107,7 @@ for(const e of['pointerdown','pointerup','pointercancel','pointerleave'])app.add
 // size the words so the whole page shows at once: the biggest text that fits, then open up the lines to fill the book
 function fit(){const w=$('.writing .words');if(!w)return;const book=$('.book'),room=()=>app.clientHeight-14-(book.offsetTop+book.offsetHeight);const set=(f,l)=>{w.style.fontSize=f+'px';w.style.lineHeight=l+'px'};
   for(let f=29;f>=18;f--){set(f,Math.round(f*1.3));if(room()>=0)break}
-  const f=parseInt(w.style.fontSize);for(let l=Math.round(f*1.3);l<f*2;l++){set(f,l);if(room()<0){set(f,l-1);break}}}
+  const f=parseInt(w.style.fontSize);for(let l=Math.round(f*1.3);l<f*2;l++){set(f,l);if(room()<0){set(f,l-1);break}}joins()}
 document.fonts?.ready.then(()=>{fit();if($('.dark'))bars()});
 function go(v){clearInterval(V.t);app.className='';app.style.animation='none';void app.offsetWidth;app.style.animation='';V[v]();pics();app.scrollTop=0}
 app.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);if(e.target.id==='test')freshStart()});
