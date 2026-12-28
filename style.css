@@ -67,7 +67,7 @@ label{font-size:22px;color:var(--soft)}input{display:block;width:100%;margin-top
 input::placeholder{color:#a994a4}
 ol{margin:0;padding-left:1.3em}li{margin:.3em 0}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:8;background:var(--paper);color:var(--ink);padding:12px 18px;border-radius:9px;box-shadow:0 5px 0 rgba(14,5,20,.6);width:max-content;max-width:min(360px,92vw);text-align:center}
-@media(max-height:740px){#front .logo{width:min(300px,84vw)!important}.menu .logo{width:220px!important}.host .bard{width:96px!important}#start{font-size:33px}.play strong{font-size:36px}.grid button{min-height:58px}#front .black{max-height:182px}}
+@media(max-height:740px){#front .logo{width:min(300px,84vw)!important}.menu .logo{width:220px!important}.host .bard{width:104px!important}#start{font-size:33px}.play strong{font-size:36px}.grid button{min-height:58px}#front .black{max-height:182px}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 
 /* leaving the front page: everything slides off the table with the loose pages */

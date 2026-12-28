@@ -14,31 +14,34 @@ function disc(x,y,r,c){for(let j=-r;j<=r;j++){const w=Math.floor(Math.sqrt(r*r-j
 function pool(G,x,y,r,c,a,s=1){G.save();G.translate(x,y);G.scale(1,s);const q=G.createRadialGradient(0,0,0,0,0,r);for(const[k,v]of[[0,1],[.12,.74],[.3,.4],[.55,.15],[.8,.035],[1,0]])q.addColorStop(k,`rgba(${c},${v*a})`);G.fillStyle=q;G.fillRect(-r,-r,r*2,r*2);G.restore()}
 function vert(y0,y1,stops,w){const q=g.createLinearGradient(0,y0,0,y1);stops.forEach((s,i)=>q.addColorStop(i/(stops.length-1),s));g.fillStyle=q;g.fillRect(0,y0,w,y1-y0)}
 
-/* ---------- the avatar: a little bard with his eyes blacked out, 46 by 46 ---------- */
-// flat colours, three tones each. o.talk opens his mouth, o.up lifts his brows, o.big fills the icon
-function avatar(o={}){const c=mk(46,46),G=g;g=c.getContext('2d');const u=o.up?-1:0;
-  // motley doublet
-  poly([[8,46],[11,37],[17,33],[29,33],[35,37],[38,46]],'#d8394c');poly([[23,33],[29,33],[35,37],[38,46],[23,46]],'#2f78c4');R(9,43,3,3,'#9c2340');R(34,42,4,4,'#1f4f94');for(const y of[40,44]){R(22,y,2,2,'#ffc05c')}
-  // hair: two swinging curls
-  for(const s of[-1,1]){const X=v=>s<0?22-v:23+v,r=(v,y,w,h,k)=>R(s<0?X(v)-w+1:X(v),y,w,h,k),h='#8a3f34',d='#5c2433',l='#c4673f';
-    r(8,8,5,4,h);r(10,11,6,6,h);r(10,16,8,8,h);r(12,23,8,6,h);r(14,28,7,3,h);r(19,24,3,4,h);r(17,29,3,2,d);r(10,20,3,9,d);r(12,27,3,2,d);r(11,11,3,2,l);r(14,15,2,5,l);r(16,21,2,4,l);r(18,25,2,1,l)}
-  // ruff
-  for(let i=0;i<9;i++){const x=6+i*4,y=31+[0,1,2,3,3,3,2,1,0][i];poly([[x-2,y],[x+3,y],[x+1,y+7],[x,y+7]],i%2?'#cfd6ea':'#ffffff');R(x-1,y,3,2,i%2?'#aeb9d8':'#e6ebf6')}R(12,30,22,3,'#9aa6cc');
-  // egg of a head
-  poly([[17,3],[28,3],[32,7],[34,13],[33,22],[30,28],[25,32],[20,32],[15,28],[12,22],[11,13],[13,7]],'#ffdcae');poly([[28,3],[32,7],[34,13],[33,22],[30,28],[25,32],[23,32],[28,26],[30,18],[30,10]],'#eaa678');R(16,5,6,2,'#fff3d8');R(14,7,3,4,'#fff3d8');R(20,9,8,1,'#eaa678');
-  // brows, nose, cheeks
-  for(const[x,y,w]of[[13,14,3],[16,13,4],[26,13,4],[30,14,3]])R(x,y+u,w,2,'#5c2433');
-  R(22,21,3,2,'#ef8f6c');R(24,20,1,3,'#cf6f56');R(13,22,3,2,'#f08a78');R(30,22,3,2,'#e0705f');
-  // moustache, grin, beard
-  R(17,24,5,1,'#5c2433');R(24,24,5,1,'#5c2433');R(15,23,2,1,'#5c2433');R(29,23,2,1,'#5c2433');R(14,22,1,1,'#5c2433');R(31,22,1,1,'#5c2433');
-  if(o.talk){R(18,25,10,4,'#7a1530');R(19,25,8,1,'#ffffff');R(21,28,5,1,'#e8505c')}else{R(16,25,14,2,'#ffffff');R(17,27,12,1,'#ffffff');R(16,25,1,1,'#7a1530');R(29,25,1,1,'#7a1530');for(const x of[19,22,25,28])R(x,25,1,2,'#c9cfe2');R(19,28,8,1,'#c92f48')}
-  poly([[19,29],[27,29],[24,36],[22,36]],'#8a3f34');R(21,30,1,4,'#c4673f');R(24,30,2,2,'#5c2433');
+/* ---------- the avatar: the Bard with his eyes blacked out, 52 by 56 ---------- */
+// Flat colours, a few tones each. Nothing ever shows through the bar: brows and mouth do all the acting.
+// Each mood is five brow heights, outer end first, for his left and right as we see them, then a mouth.
+const MOODS={calm:[[17,16,16,16,17],[17,16,16,16,17],'smirk'],talk:[[16,15,15,15,16],[16,15,15,15,16],'open'],proud:[[14,13,13,13,14],[14,13,13,13,14],'grin'],sly:[[16,16,17,17,17],[14,13,12,13,14],'smirk'],cross:[[14,15,15,16,17],[14,15,15,16,17],'frown'],shock:[[13,12,12,12,13],[13,12,12,12,13],'oh']};
+function oval(cx,cy,rx,ry,c){for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++){const u=(x+.5-cx)/rx,v=(y+.5-cy)/ry;if(u*u+v*v<1)R(x,y,1,1,typeof c==='string'?c:c(u,v))}}
+function avatar(mood='calm'){const c=mk(50,54),G=g;g=c.getContext('2d');const[left,right,mouth]=MOODS[mood],dots=(a,k)=>a.forEach(([x,y])=>R(x,y,1,2,k));
+  // doublet
+  poly([[5,54],[8,46],[15,41],[35,41],[42,46],[45,54]],'#7c2844');poly([[25,41],[35,41],[42,46],[45,54],[25,54]],'#5c1c38');for(const y of[47,51])R(24,y,2,2,'#ffc05c');for(const x of[13,36])R(x,45,1,9,'#c98a3e');
+  // curls
+  for(const s of[-1,1]){const X=x=>25+s*x;for(const[x,y,r]of[[11,17,3.5],[12.5,22,4],[13.5,27.5,4.4],[12.5,33,3.6]])oval(X(x),y,r,r,s<0?'#8a4a34':'#6b3530');for(const[x,y]of[[12,20],[14,26],[13,31]])oval(X(x)-1,y-1,1.6,1.2,s<0?'#b8704a':'#8a4a34')}
+  // ruff: even folds, fanning out from under the chin
+  oval(25,41.5,18,5.5,'#8f97bd');oval(25,40,18,5.5,(u,v)=>{const f=Math.abs(Math.floor(u*9.5/(1+Math.max(0,v)*.12)+40))%2;return v<-.3?(f?'#cfd6ea':'#e6ebf6'):f?'#c3cbe2':'#ffffff'});
+  // head
+  oval(25,20,11.5,18,(u,v)=>u*.8+v*.25>.62?'#c97f5c':u*.8+v*.25>.4?'#eab080':(u+.45)**2*2+(v+.6)**2*5<.35?'#fff0cf':'#fbd7a4');
+  dots(left.map((y,i)=>[15+i,y]),'#5c2d2c');dots(right.map((y,i)=>[34-i,y]),'#5c2d2c');
+  R(24,25,3,3,'#eab080');R(26,25,1,3,'#c97f5c');
+  // moustache, mouth, beard, earring
+  dots([[23,29],[22,29],[21,30],[20,30],[19,30],[18,29],[17,28]],'#5c2d2c');dots([[26,29],[27,29],[28,30],[29,30],[30,30],[31,29],[32,28]],'#5c2d2c');
+  if(mouth==='open'){R(21,32,8,3,'#6d1a30');R(22,32,6,1,'#ffffff');R(23,34,4,1,'#e8505c')}
+  if(mouth==='grin'){R(19,32,12,1,'#6d1a30');R(20,33,10,1,'#ffffff');R(21,34,8,1,'#6d1a30');for(const x of[22,25,28])R(x,33,1,1,'#c3cbe2')}
+  if(mouth==='smirk'){R(22,33,6,1,'#a8404a');R(28,32,2,1,'#a8404a')}
+  if(mouth==='frown'){R(22,33,6,1,'#a8404a');R(21,34,1,1,'#a8404a');R(28,34,1,1,'#a8404a')}
+  if(mouth==='oh'){R(23,32,4,3,'#6d1a30');R(24,34,2,1,'#e8505c')}
+  poly([[22,35],[28,35],[26,43],[24,43]],'#6b3530');R(23,35,1,5,'#8a4a34');R(11,34,2,2,'#ffc05c');
   // the redaction
-  R(8,16,30,5,'#0d0b16');R(9,15,28,1,'#0d0b16');R(7,17,1,3,'#0d0b16');R(38,16,1,3,'#0d0b16');R(10,16,24,1,'#38324f');if(o.wink){R(16,18,4,1,'#ffc05c');R(27,17,4,2,'#ffc05c')}
-  // red quill behind his ear
-  line(33,18,36,12,'#ffe3c0');[[36,2],[35,4],[35,5],[35,6],[36,6],[36,6],[37,6],[37,5],[38,5],[38,4],[39,3],[40,2],[41,1]].forEach(([x,w],i)=>{const y=13-i;R(x,y,w,1,'#e8505c');R(x+Math.ceil(w/2),y,Math.floor(w/2),1,'#a82344');if(w>2)R(x,y,1,1,'#ff8f8a');R(x+Math.floor(w/2),y,1,1,'#ffd0b0')});
+  R(11,19,28,5,'#0d0b16');R(13,19,14,1,'#38324f');
   // one dark line around the lot
-  const out=mk(48,48),q=out.getContext('2d');for(const[x,y]of[[0,1],[2,1],[1,0],[1,2]])q.drawImage(c,x,y);q.globalCompositeOperation='source-in';q.fillStyle='#1b1430';q.fillRect(0,0,48,48);q.globalCompositeOperation='source-over';q.drawImage(c,1,1);g=G;return out}
+  const out=mk(52,56),q=out.getContext('2d');for(const[x,y]of[[0,1],[2,1],[1,0],[1,2]])q.drawImage(c,x,y);q.globalCompositeOperation='source-in';q.fillStyle='#1b1430';q.fillRect(0,0,52,56);q.globalCompositeOperation='source-over';q.drawImage(c,1,1);g=G;return out}
 
 /* ---------- the logo: a gold P on a green book, then parchment lettering ---------- */
 const ring=(x,y,cx,cy,rx,ry,ix,iy)=>Math.hypot((x-cx)/rx,(y-cy)/ry)<1&&Math.hypot((x-cx)/ix,(y-cy)/iy)>=1;
@@ -50,7 +53,7 @@ o:(x,y)=>ring(x+.5,y+.5,8,8.5,8,8.5,3.2,6),
 e:(x,y)=>(ring(x+.5,y+.5,8,8.5,8,8.5,3.3,6)&&!(x>8&&y>9&&y<12))||box(x,y,3,7,12,2),
 m:(x,y)=>[2,10.5,19].some((a,i)=>box(x,y,Math.floor(a),i?3:0,5,i?14:17))||box(x,y,0,0,5,2)||(y<6&&(ring(x+.5,y+.5,10.5,6,5.5,6,3.4,3.4)||ring(x+.5,y+.5,19,6,5.5,6,3.4,3.4)))};
 function letter(k,X,Y,paint){for(let y=0;y<28;y++)for(let x=-1;x<27;x++)if(LET[k](x,y))R(X+x,Y+y,1,1,paint(x,y,!LET[k](x,y-1),!LET[k](x,y+1)))}
-function logo(){const c=mk(121,64);g=c.getContext('2d');seed=23;const top=17,q=35;
+function logo(){const c=mk(122,64);g=c.getContext('2d');g.translate(-2,0);seed=23;const top=17,q=35;
   // the book: shadow, page edges, green cloth, spine, gold border and corners
   R(5,12,q+2,51,'#120c20');R(4,14,q+1,46,'#0b2a30');for(let i=0;i<5;i++){R(5,55+i,q-1-(i>3),1,i%2?'#c9ad7e':'#f6e6c2');R(q+1+Math.min(i,2),14,1,43,i%2?'#c9ad7e':'#f6e6c2')}R(4,60,q+1,2,'#0b2a30');
   R(2,9,q,46,'#1c6a5e');for(let i=0;i<170;i++)R(ri(6,q),ri(10,53),1,1,rnd()<.5?'#247a6a':'#165549');
@@ -58,7 +61,7 @@ function logo(){const c=mk(121,64);g=c.getContext('2d');seed=23;const top=17,q=3
   for(const[x,y,w,h]of[[8,11,q-8,1],[8,52,q-8,1],[q-1,11,1,42],[8,11,1,42]])R(x,y,w,h,'#d79a45');
   for(const[y,d]of[[9,1],[54,-1]])for(let i=0;i<7;i++)R(q+2-(7-i),y+d*i,7-i,1,i===0?'#fff0b8':i<3?'#ffc974':'#d79a45');
   letter('P',12,top+2,()=>'#0b2f30');letter('P',11,top,(x,y,t,b)=>t?'#fff6d0':b?'#a8622c':y<9?'#ffd98a':y<18?'#ffc05c':'#e99c42');
-  for(const[k,x]of[['o',42],['m',60],['e',86],['o',103]]){for(const[i,j]of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[0,2],[0,3],[1,2],[1,3],[-1,2],[-1,3]])letter(k,x+i,top+10+j,()=>'#1a1228');letter(k,x,top+10,(q,y,t)=>t?'#fff8e4':y>12?'#dcc497':'#f3e4c0')}
+  for(const[k,x]of[['o',45],['m',63],['e',89],['o',106]]){for(const[i,j]of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[0,2],[0,3],[1,2],[1,3],[-1,2],[-1,3]])letter(k,x+i,top+10+j,()=>'#1a1228');letter(k,x,top+10,(q,y,t)=>t?'#fff8e4':y>12?'#dcc497':'#f3e4c0')}
   return c}
 
 /* ---------- the table ---------- */
@@ -68,7 +71,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const PAPER=[['#f3e8cf','#fffaea','#c8b299'],['#f8efda','#fffbee','#d0bda3'],['#eadcbe','#f9efd8','#bda58c'],['#f5ebd3','#fffaea','#cab59b']];
 // a loose page: scribble for text, some of it blacked out, sometimes a woodcut
 function sheet(kind,k){const n=k;const w=ri(38,43),h=ri(50,57),c=mk(w,h),G=g;g=c.getContext('2d');const[base,hi,lo]=PAPER[k%4];R(0,0,w,h,base);R(0,0,w,1,hi);R(0,0,1,h,hi);R(w-1,0,1,h,lo);R(0,h-1,w,1,lo);for(let i=0;i<16;i++)R(ri(1,w-3),ri(1,h-2),ri(1,3),1,mix(base,lo,.35));
-  let y=5;if(kind){const d=w-10;R(5,5,d,27,mix(base,lo,.3));if(kind==='bard'){R(5,5,d,27,'#5b4080');g.save();g.beginPath();g.rect(5,5,d,27);g.clip();g.drawImage(avatar(),Math.round(w/2-24),1);g.restore()}
+  let y=5;if(kind){const d=w-10;R(5,5,d,27,mix(base,lo,.3));if(kind==='bard'){R(5,5,d,27,'#5b4080');g.save();g.beginPath();g.rect(5,5,d,27);g.clip();g.drawImage(avatar(),Math.round(w/2-26),-3);g.restore()}
       else g.drawImage(cut(kind),Math.round(w/2-12),7);R(5,5,d,1,'#4a2c36');R(5,31,d,1,'#4a2c36');R(5,5,1,27,'#4a2c36');R(4+d,5,1,27,'#4a2c36');y=36}
   else{R(w/2-8,y,16,2,'#4a2c36');y+=6}
   const bars=n%6===2;for(;y<h-5;y+=4){let x=4;const end=w-4-(rnd()<.25?ri(5,14):0);while(x<end-1){const q=Math.min(ri(3,8),end-x);if(bars&&rnd()<.78)R(x,y-1,q+1,3,'#1b1430');else{if(bars)R(x-1,y-1,q+1,3,'#ffc05c');for(let i=0;i<q-1;i++)if(rnd()<.8)R(x+i,y,1,rnd()<.3?2:1,'#4b4560')}x+=q+1}}
@@ -104,7 +107,7 @@ function frame(t){g=ctx;g.globalAlpha=1;g.drawImage(table,0,0);const m=calm.matc
 function loop(t){raf=0;if(!on)return;if(frameN++%2===0)frame(t);if(!calm.matches)raf=requestAnimationFrame(loop)}
 
 /* ---------- the icon ---------- */
-function icon(){const o=mk(48,48);g=o.getContext('2d');R(0,0,48,48,'#e8505c');for(let i=0;i<12;i++)poly([[24,26],[24+Math.cos(i*.5236)*50,26+Math.sin(i*.5236)*50],[24+Math.cos(i*.5236+.26)*50,26+Math.sin(i*.5236+.26)*50]],'#d03a50');g.drawImage(avatar(),0,2);return o}
+function icon(){const o=mk(64,64);g=o.getContext('2d');R(0,0,64,64,'#e8505c');for(let i=0;i<12;i++)poly([[32,34],[32+Math.cos(i*.5236)*70,34+Math.sin(i*.5236)*70],[32+Math.cos(i*.5236+.26)*70,34+Math.sin(i*.5236+.26)*70]],'#d03a50');g.drawImage(avatar(),6,9);return o}
 
 /* ---------- little menu pictures ---------- */
 const INK={k:'#1a1430',r:'#c93a55',p:'#ff8d8a',d:'#7d1d3e',g:'#4f9a68',y:'#ffc974',o:'#c98a3e',w:'#fff6dc',c:'#d9c294',b:'#5a7fc0',l:'#a9bcff',s:'#f0c295'};
