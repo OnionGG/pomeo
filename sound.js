@@ -19,13 +19,15 @@ function load(){if(loaded)return loaded;
 function pluck(hz,at=0,vol=.1,len=1.4){if(!harp.length)return;const near=harp.reduce((a,b)=>Math.abs(Math.log(b.hz/hz))<Math.abs(Math.log(a.hz/hz))?b:a),t=c.currentTime+at+(at?r(-.005,.005):0),s=c.createBufferSource(),g=chain(r(-.12,.12));
   // no two plucks are quite the same, and the felt damps the string when the key comes up
   s.buffer=near.b;s.playbackRate.value=hz/near.hz*r(.9988,1.0012);const v=vol*4*r(.88,1.08);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+Math.max(.03,len-.16));g.gain.exponentialRampToValueAtTime(.0004,t+len);s.connect(g);g.connect(room);s.start(t,near.from);s.stop(t+len+.02)}
+const step=(n,vol,at=0)=>{const k=(n-1)%28,i=k>14?28-k:k;pluck(293.66*2**((12*Math.floor(i/7)+[0,2,3,5,7,8,11][i%7])/12),at,vol,.75)};
 // notes by name, so tunes read like tunes. A tune is [note, when, how long]
-const N={D3:146.8,G3:196,Gs3:207.7,A3:220,Bf3:233.1,Cs4:277.2,D4:293.7,E4:329.6,Fs4:370,G4:392,F4:349.2,Gs4:415.3,A4:440,B4:466.2,C5:523.3,Cs5:554.4,D5:587.3,E5:659.3,F5:698.5,Fs5:740,G5:784,A5:880,D6:1174.7};
+const N={A2:110,Cs3:138.6,D3:146.8,G3:196,Gs3:207.7,A3:220,Bf3:233.1,Cs4:277.2,D4:293.7,E4:329.6,Fs4:370,G4:392,F4:349.2,Gs4:415.3,A4:440,B4:466.2,C5:523.3,Cs5:554.4,D5:587.3,E5:659.3,F5:698.5,Fs5:740,G5:784,A5:880,D6:1174.7};
 const tune=(a,vol)=>a.forEach(([n,at,len,loud=1])=>pluck(N[n],at,vol*loud,len));
-// Pomeo's motif, shared by the way in and the finish. It digs under: four heavy notes in octaves, over chord four...
-const dig=t=>[['B4','Bf3',0,.3],['A4','A3',.18,.3],['G4','G3',.36,.3],['D4','D3',.54,.6]].flatMap(([a,b,at,len])=>[[a,t+at,len,1.15],[b,t+at,len,.9]]);
-// ...then it swoops up through chord five, stopping one step short of home
-const swoop=t=>[['A3',0,.7],['Cs4',0,.4],['E4',.07,.4],['G4',.14,.4],['A4',.21,.4],['Cs5',.28,.4]].map(([n,at,len])=>[n,t+at,len]);
+// Pomeo's motif, shared by the way in and the finish. It digs under: four heavy notes in octaves over chord four,
+// with a quick shake on the first and a little run falling into the last
+const dig=t=>[['B4',0,.09,1.15],['C5',.055,.08,.7],['B4',.11,.16,.95],['A4',.18,.26,1.15],['G4',.36,.14,1.15],['F4',.43,.1,.75],['E4',.485,.1,.8],['D4',.54,.24,1.15],['Bf3',0,.26,.9],['A3',.18,.26,.9],['G3',.36,.26,.9],['D3',.54,.24,.95]].map(([n,at,len,v])=>[n,t+at,len,v]);
+// ...then swoops up through chord five with no gap, quickening as it goes. Its notes ring on for `ring` seconds, so the run itself becomes the chord
+const swoop=(t,ring)=>[['Cs3',0,.46,.8],['Cs4',0,.3,.95],['E4',.11,ring,.8],['A3',.2,ring,.75],['G4',.2,ring,.8],['A4',.28,.2,.8],['B4',.345,.14,.8],['Cs5',.405,ring,.9]].map(([n,at,len,v])=>[n,t+at,len,v]);
 function thump(hz,vol,at=0){const t=c.currentTime+at,o=c.createOscillator(),g=chain(0);o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*.4,t+.16);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);o.start(t);o.stop(t+.24)}
 const F={
 page(pan=0){air({from:r(900,1500),to:r(3200,5200),len:r(.13,.24),vol:r(.1,.2),rise:.03,pan});air({from:r(3500,5500),to:2200,len:.05,vol:r(.05,.12),rise:.004,pan,at:r(.12,.19)})},
@@ -33,20 +35,21 @@ page(pan=0){air({from:r(900,1500),to:r(3200,5200),len:r(.13,.24),vol:r(.1,.2),ri
 rattle(){for(const[at,n,v]of[[0,15,1],[.34,20,.8]]){air({from:600,to:2100,len:.3,vol:.12*v,rise:.09,at});for(let i=0;i<n;i++)air({type:'highpass',from:r(2600,6200),to:r(1800,3600),len:r(.014,.05),vol:r(.05,.17)*v,rise:.002,pan:r(-.5,.5),at:at+Math.pow(Math.random(),1.4)*.34})}air({from:1400,to:4200,len:.22,vol:.09,rise:.1,at:.7})},
 // The whole game is one question and answer in D minor. The way in: dig, swoop, and fly up onto chord five (A7), left open.
 // Finishing plays the very same notes, but just when it should fly up again it pauses, and settles on the root: a perfect cadence
-motif(){const t=.15;tune([...dig(t),...swoop(t+.9),['A3',t+1.26,1.7,.9],['E4',t+1.29,1.7,.7],['G4',t+1.32,1.7,.7],['Cs5',t+1.35,1.7,.8],['E5',t+1.38,1.8,1.3]],.085)},
+motif(){const t=.15;tune([...dig(t),...swoop(t+.7,1.9),['A2',t+1.18,1.8,.8],['E5',t+1.18,1.9,1.3]],.085)},
 book(){air({from:500,to:1400,len:.38,vol:.13,rise:.2});thump(120,.7,.4);air({type:'lowpass',from:900,to:200,len:.13,vol:.4,rise:.004,at:.4})},
 cover(){air({from:350,to:900,len:.2,vol:.12,q:4,rise:.06});air({from:1200,to:4200,len:.34,vol:.17,rise:.12,at:.08});thump(85,.28,.42)},
-word(){air({from:2600,to:1500,len:.05,vol:.2,rise:.003,q:2});pluck(N.D5,0,.035,.3)},
-drop(){air({from:1500,to:900,len:.06,vol:.16,rise:.003,q:2})},
+// choosing words climbs D minor (the harmonic scale, like the motif), one step per word. After two octaves it turns and comes back down
+word(n=1,mark){air({from:2600,to:1500,len:.05,vol:.12,rise:.003,q:2});step(n,mark?.04:.065);if(mark)step(n+1,.03,.07)},
+drop(n=0){air({from:1500,to:900,len:.06,vol:.14,rise:.003,q:2});if(n)step(n,.035)},
 // the pen crosses the page line by line, faster and faster, in step with the words
 ink(sec=.6,lines=7){for(let i=0;i<lines;i++){const a=sec*Math.sqrt(i/lines),b=sec*Math.sqrt((i+1)/lines),L=Math.max(.07,b-a);air({from:r(1300,1700),to:r(2400,3200),len:L,vol:.17,q:3.2,rise:L*.3,at:a,pan:0})}thump(120,.35,.16,sec)},
 rose(n=1){tune([['D5',0],['Fs5',.09],['A5',.18]].slice(0,n),.09)},
 // opening the book: just the swoop, still waiting on chord five
-flourish(){tune([...swoop(0),['E5',.36,1.3,1.1]],.06)},
+flourish(){tune([...swoop(0,1),['E5',.48,1.3,1.1]],.06)},
 // the challenge is met: a quick trill that settles
 met(){tune([['A5',0,.3],['G5',.06,.3],['A5',.12,.3],['G5',.18,.3],['E5',.25,.5],['A5',.34,1.2]],.07)},
 // finished: the motif again, home to chord one, in the major, as old pieces end. The root comes last and on top
-done(){tune([...dig(0),...swoop(.9),['D3',1.42,2.4,1],['A3',1.46,2.4,.7],['D4',1.5,2.4,.7],['Fs4',1.54,2.4,.42],['A4',1.58,2.4,.5],['D5',1.66,2.5,1.6]],.085)},
+done(){tune([...dig(0),...swoop(.7,.62),['D3',1.36,2.5,1],['D5',1.38,2.6,1.6],['A3',1.42,2.4,.6],['D4',1.47,2.4,.6],['Fs4',1.53,2.4,.42],['A4',1.6,2.3,.45]],.085)},
 press(){thump(210,.2);air({from:1800,to:900,len:.035,vol:.12,rise:.002})}};
 const api={wake,
 // tap to play: the papers are swept up and the mystery begins
