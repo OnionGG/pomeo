@@ -16,6 +16,6 @@ The look is chunky pixel art: a wooden table, eggshell pages, parchment letterin
 Poems are saved on the device. Other players, votes and friends are samples until there is a server.
 The wording of every page was checked against Project Gutenberg.
 
-Design notes and decisions are in `logs/`, newest number last. Start with `logs/log-1.md`.
+Design notes and decisions are in `logs/`, in a folder for each day. For the latest state, read the final recap in the newest folder: `logs/2026-12-28/final-recap.md`.
 
 When any file changes, raise the `?v=` number in `index.html` so browsers fetch the new copy.
