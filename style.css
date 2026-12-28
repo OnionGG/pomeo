@@ -89,3 +89,4 @@ ol{margin:0;padding-left:1.3em}li{margin:.3em 0}
 @media(prefers-reduced-motion:reduce){.fresh .cover{display:none}}
 @media(max-width:380px){.grid button{font-size:20px;gap:7px;padding-inline:7px}}
 .link{display:inline;border:0;background:none;box-shadow:none;color:#1c6a5e;text-decoration:underline;padding:6px 4px;margin:-6px 0;min-height:0;text-shadow:none}
+/* TEST, remove before launch */ .test{flex:none;background:none;border:2px dashed var(--soft);box-shadow:none;font-size:20px;min-height:44px;padding:4px 10px}
