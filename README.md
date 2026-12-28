@@ -16,3 +16,5 @@ Poems are saved on the device. Other players, votes and friends are samples unti
 The wording of every page was checked against Project Gutenberg.
 
 Design notes and decisions are in `logs/`, newest number last. Start with `logs/log-1.md`.
+
+When any file changes, raise the `?v=` number in `index.html` so browsers fetch the new copy.
