@@ -53,7 +53,8 @@ o:(x,y)=>ring(x+.5,y+.5,8,8.5,8,8.5,3.2,6),
 e:(x,y)=>(ring(x+.5,y+.5,8,8.5,8,8.5,3.3,6)&&!(x>8&&y>9&&y<12))||box(x,y,3,7,12,2),
 m:(x,y)=>[2,10,18].some((a,i)=>box(x,y,a,i?3:0,5,i?14:17))||box(x,y,0,0,5,2)||(y<6&&(ring(x+.5,y+.5,9.5,6,5.5,6,3.4,3.4)||ring(x+.5,y+.5,17.5,6,5.5,6,3.4,3.4)))};
 function letter(k,X,Y,paint){for(let y=0;y<28;y++)for(let x=-1;x<27;x++)if(LET[k](x,y))R(X+x,Y+y,1,1,paint(x,y,!LET[k](x,y-1),!LET[k](x,y+1)))}
-function logo(){const c=mk(119,64);g=c.getContext('2d');g.translate(-2,0);seed=23;const top=17,q=35;
+// drawn in layers, the book then each letter, so every piece can float by itself
+function logo(){const parts=[],layer=()=>{const c=mk(119,64);g=c.getContext('2d');g.translate(-2,0);parts.push(c)};layer();seed=23;const top=17,q=35;
   // the book: shadow, page edges, green cloth, spine, gold border and corners
   R(5,12,q+1,51,'#120c20');R(4,14,q+1,46,'#0b2a30');for(let i=0;i<5;i++){R(5,55+i,q-1-(i>3),1,i%2?'#c9ad7e':'#f6e6c2');R(q+1+Math.min(i,2),14,1,43,i%2?'#c9ad7e':'#f6e6c2')}R(4,60,q+1,2,'#0b2a30');
   R(2,9,q,46,'#1c6a5e');for(let i=0;i<170;i++)R(ri(6,q),ri(10,53),1,1,rnd()<.5?'#247a6a':'#165549');
@@ -62,8 +63,8 @@ function logo(){const c=mk(119,64);g=c.getContext('2d');g.translate(-2,0);seed=2
   for(const[y,d]of[[9,1],[54,-1]])for(let i=0;i<7;i++)R(q+2-(7-i),y+d*i,7-i,1,i===0?'#fff0b8':i<3?'#ffc974':'#d79a45');
   letter('P',12,top+2,()=>'#0b2f30');letter('P',11,top,(x,y,t,b)=>t?'#fff6d0':b?'#a8622c':y<9?'#ffd98a':y<18?'#ffc05c':'#e99c42');
   // letters are spaced by the white between them, not by their edges
-  for(const[k,x]of[['o',43],['m',60],['e',86],['o',104]]){for(const[i,j]of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[0,2],[0,3],[1,2],[1,3],[-1,2],[-1,3]])letter(k,x+i,top+10+j,()=>'#1a1228');letter(k,x,top+10,(q,y,t)=>t?'#fff8e4':y>12?'#dcc497':'#f3e4c0')}
-  return c}
+  for(const[k,x]of[['o',43],['m',60],['e',86],['o',104]]){layer();for(const[i,j]of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[0,2],[0,3],[1,2],[1,3],[-1,2],[-1,3]])letter(k,x+i,top+10+j,()=>'#1a1228');letter(k,x,top+10,(q,y,t)=>t?'#fff8e4':y>12?'#dcc497':'#f3e4c0')}
+  return parts}
 
 /* ---------- the table ---------- */
 const P=3; // one art pixel is three screen pixels wide
@@ -124,5 +125,5 @@ rosebud:['............','............','...llll.....','..l....ll...','..l.ll..l.
 function pic(name,s=3){const c=mk(12,12),G=c.getContext('2d');PIC[name].forEach((r,y)=>[...r].forEach((k,x)=>{if(INK[k]){G.fillStyle=INK[k];G.fillRect(x,y,1,1)}}));c.className='pic';c.style.width=c.style.height=12*s+'px';c.setAttribute('aria-hidden','true');return c}
 const shown=(c,s,cls)=>{c.style.width=c.width*s+'px';c.className=cls;c.setAttribute('aria-hidden','true');return c};
 return{icon,pic,P,start(c){cv=c;ctx=c.getContext('2d')},build,frame,scatter(out){if(away===out)return;away=out;moving=true;t0=performance.now();for(const p of pages)p.hit=0;if(calm.matches)frame(t0)},onpage(f){heard=f},play(v){on=v;if(v&&!raf)raf=requestAnimationFrame(loop)},
-  mark(){const c=mk(24,31);g=c.getContext('2d');letter('P',2,3,()=>'#0b2f30');letter('P',1,1,(x,y,t,b)=>t?'#fff6d0':b?'#a8622c':y<9?'#ffd98a':y<18?'#ffc05c':'#e99c42');return shown(c,P*2,'mark')},logo:()=>shown(logo(),P,'logo'),avatar:(o,s=P)=>shown(avatar(o),s,'bard')}
+  mark(){const c=mk(24,31);g=c.getContext('2d');letter('P',2,3,()=>'#0b2f30');letter('P',1,1,(x,y,t,b)=>t?'#fff6d0':b?'#a8622c':y<9?'#ffd98a':y<18?'#ffc05c':'#e99c42');return shown(c,P*2,'mark')},logo(){const d=document.createElement('div');d.className='logo';d.style.width=119*P+'px';d.setAttribute('aria-hidden','true');logo().forEach((c,i)=>{c.style.setProperty('--n',i);d.append(c)});return d},avatar:(o,s=P)=>shown(avatar(o),s,'bard')}
 })();

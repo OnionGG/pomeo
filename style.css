@@ -17,7 +17,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 
 /* front page */
 #front{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:14px 12px 22px;}
-.logo{max-width:100%;height:auto;filter:drop-shadow(0 6px 0 rgba(20,8,28,.6))}
+.logo{position:relative;max-width:100%;aspect-ratio:119/64}
+.logo canvas{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 0 rgba(20,8,28,.6));animation:bob 3.4s ease-in-out calc(var(--n)*-.55s) infinite alternate}
+@keyframes bob{from{transform:translateY(-2px)}to{transform:translateY(2px)}}
 #front h1{animation:sway 5s ease-in-out infinite}
 @keyframes sway{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.2deg) translateY(-4px)}}
 #best{width:min(318px,100%);background:var(--paper);color:var(--ink);padding:16px 16px 14px;box-shadow:7px 10px 0 rgba(20,8,28,.62);clip-path:none;animation:sway 6.5s ease-in-out infinite reverse;border-radius:3px}
@@ -38,7 +40,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .chip{background:var(--deep);border-radius:9px;min-height:46px;padding:4px 14px;display:flex;align-items:center;gap:8px;font-size:26px;box-shadow:0 5px 0 rgba(14,5,20,.5)}
 .sp{flex:1}
 .menu{justify-content:space-between}.menu .logo{margin:auto;width:min(268px,72%)!important}
-.host{display:flex;align-items:center;gap:4px;flex:none}.host .bard{flex:none;animation:sway 3s ease-in-out infinite}
+.host{display:flex;align-items:center;gap:4px;flex:none}.host .bard{flex:none}
+/* he tilts from his shoulders. This is on his holder, because his face is redrawn many times */
+#him{display:block;flex:none;transform-origin:50% 92%;animation:tilt 2.8s ease-in-out infinite alternate}@keyframes tilt{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
+.host .say{animation:bob 4.2s ease-in-out infinite alternate}
 .say{background:var(--paper);color:var(--ink);border-radius:10px;padding:12px 14px;flex:1;position:relative;box-shadow:0 5px 0 rgba(14,5,20,.6);font-size:24px}
 .say::before{content:"";position:absolute;left:-9px;top:44%;border:9px solid transparent;border-right-color:var(--paper);border-left:0}
 .play{background:var(--orange);display:block;width:100%;padding:12px 16px 14px;text-align:left;border-radius:13px;flex:none}
