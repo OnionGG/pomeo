@@ -139,3 +139,5 @@ ol{margin:0;padding-left:1.3em}li{margin:.3em 0}
 /* voting: send stays in reach at the bottom */
 .send{position:sticky;bottom:-22px;z-index:2;flex:none;margin:0 -14px -22px;padding:16px 14px 20px;background:linear-gradient(transparent,rgba(31,14,34,.94) 26%)}.send button{display:block;width:100%;font-size:28px;min-height:56px}
 .vote button:disabled{background:#5a4153;opacity:.55}.vote button:disabled[aria-pressed=true]{background:#2d7f6e;opacity:1}
+/* the cover swings out past the edge as it opens */
+#app:has(.cover){overflow:hidden}
