@@ -48,7 +48,7 @@ const LET={
 P:(x,y)=>box(x,y,2,0,6,27)||box(x,y,0,0,10,2)||box(x,y,0,25,11,2)||(x>=7&&ring(x+.5,y+.5,9,8,11,8,5.4,5.2)),
 o:(x,y)=>ring(x+.5,y+.5,8,8.5,8,8.5,3.2,6),
 e:(x,y)=>(ring(x+.5,y+.5,8,8.5,8,8.5,3.3,6)&&!(x>8&&y>9&&y<12))||box(x,y,3,7,12,2),
-m:(x,y)=>[2,10.5,19].some((a,i)=>box(x,y,Math.floor(a),i?3:0,5,17))||box(x,y,0,0,5,2)||(y<6&&(ring(x+.5,y+.5,10.5,6,5.5,6,3.4,3.4)||ring(x+.5,y+.5,19,6,5.5,6,3.4,3.4)))};
+m:(x,y)=>[2,10.5,19].some((a,i)=>box(x,y,Math.floor(a),i?3:0,5,i?14:17))||box(x,y,0,0,5,2)||(y<6&&(ring(x+.5,y+.5,10.5,6,5.5,6,3.4,3.4)||ring(x+.5,y+.5,19,6,5.5,6,3.4,3.4)))};
 function letter(k,X,Y,paint){for(let y=0;y<28;y++)for(let x=-1;x<27;x++)if(LET[k](x,y))R(X+x,Y+y,1,1,paint(x,y,!LET[k](x,y-1),!LET[k](x,y+1)))}
 function logo(){const c=mk(121,64);g=c.getContext('2d');seed=23;const top=17,q=35;
   // the book: shadow, page edges, green cloth, spine, gold border and corners
