@@ -13,9 +13,11 @@ const pageFor=n=>PAGES[(((n-1)%PAGES.length)+PAGES.length)%PAGES.length];
 let S={name:'',poems:{},draft:null,votes:{}};try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const words=p=>p._w??=p.text.split(/\s+/).filter(Boolean),bare=w=>w.replace(/^[^\p{L}’]+|[^\p{L}]+$/gu,''),low=w=>bare(w).toLowerCase();
-// a word on the page: punctuation sits outside the <b>, so keeping the word does not keep the mark
-const inked=w=>{const b=bare(w),i=w.indexOf(b);return b?`${esc(w.slice(0,i))}<b>${esc(b)}</b>${esc(w.slice(i+b.length))}`:esc(w)};
-const poem=(p,keep)=>keep.map(i=>bare(words(p)[i])).filter(Boolean).join(' '),meets=(p,keep)=>keep.length>0&&p.ok(keep.map(i=>low(words(p)[i])));
+// a word on the page. Punctuation sits outside the <b>, so a word can be kept with or without it
+const inked=w=>{const b=bare(w)||w,i=w.indexOf(b);return`<span>${esc(w.slice(0,i))}<b>${esc(b)}</b>${esc(w.slice(i+b.length))}</span>`};
+const marked=w=>bare(w)&&bare(w)!==w; // has punctuation that could be kept
+const poem=(p,keep,marks=[])=>keep.map(i=>{const w=words(p)[i];return marks.includes(i)?w:bare(w)||w}).join(' ');
+const real=(p,keep)=>keep.map(i=>low(words(p)[i])).filter(Boolean),meets=(p,keep)=>{const k=real(p,keep);return k.length>0&&p.ok(k)};
 // find a sample poem's words on its page
 const locate=(p,t)=>{const w=words(p).map(low);let i=-1;return t.split(' ').map(q=>i=w.indexOf(low(q),i+1))};
 const others=n=>{const p=pageFor(n);return p.poems.map((t,i)=>{const keep=locate(p,t),bonus=meets(p,keep),s=SAMPLES[i];return{id:n+'-'+i,name:s.name,keep,text:t,bonus,score:Math.round(s.roses*(bonus?BONUS:1))}})};
@@ -33,13 +35,13 @@ const left=()=>{const d=new Date(),m=Math.ceil((new Date(d.getFullYear(),d.getMo
 /* ---------- front page ---------- */
 function front(){const n=today()-1,p=pageFor(n),b=ranked(n)[0];$('#front h1').replaceChildren(Art.logo());
   $('#best').innerHTML=`<h2>Yesterday’s best Pomeo</h2><p class="from">${esc(p.book)}<br>${esc(p.by)}, ${p.year}</p>${strip(p,b.keep,2)}<div class="who"><span>by ${esc(b.name)}</span>${roses(b.score)}</div>`;pics()}
-function open(){if(document.body.classList.contains('open'))return;document.body.classList.add('open');Art.scatter(true);Snd.hello();app.hidden=false;go('menu');app.classList.add('arrive')}
+function open(){if(document.body.classList.contains('open'))return;document.body.classList.add('open');Art.scatter(true);Snd.enter();app.hidden=false;go('menu');app.classList.add('arrive')}
 function close(){document.body.classList.remove('open');app.hidden=true;Art.scatter(false);front();$('#start').focus({preventScroll:true})}
 
 /* ---------- screens ---------- */
 const head=t=>`<div class="bar"><button class="dim" data-go="menu">Back</button><h2>${t}</h2></div>`;
 const plate=(n,right='<span></span>')=>`<div class="bar top"><button class="dim" data-go="menu">Back</button><h2 class="plate" aria-label="Pomeo ${n}">Pomeo <b>${n}</b></h2>${right}</div>`;
-const SWEEP=matchMedia('(prefers-reduced-motion: reduce)').matches?0:2100; // how long the ink takes to cross the page
+const SWEEP=matchMedia('(prefers-reduced-motion: reduce)').matches?0:2600; // how long the ink takes to cross the page
 const SAMPLE='<p class="note">Sample players, until Pomeo is online</p>';
 let tab='yesterday',dark=false;
 const V={
@@ -50,20 +52,22 @@ menu(){const n=today(),p=pageFor(n),done=S.poems[n];app.classList.add('menu');
   <div class="grid"><button data-go="vote">${pic('rose')}Vote on poems</button><button data-go="board">${pic('crown')}Leaderboard</button><button data-go="friends">${pic('friends')}Friends</button><button data-go="mine">${pic('scroll')}My Pomeos</button></div><div class="foot"><button class="link how" data-go="help">How to play</button>${testButton}</div>`;
   $('#mark').append(Art.logo());const him=$('#him'),show=o=>him.isConnected&&him.replaceChildren(Art.avatar(o));show(done?'proud':'talk');let k=0;clearInterval(V.t);V.t=setInterval(()=>{k++;const f=k%64;show(k<9?(k%2?'talk':'calm'):f>30&&f<36?'proud':f>50&&f<56?'sly':'calm')},190);
   $('#home').onclick=close;$('#mute').onclick=e=>{S.quiet=!S.quiet;save();Snd.off=S.quiet;e.target.textContent='Sound '+(S.quiet?'off':'on');e.target.setAttribute('aria-pressed',!S.quiet)}},
-play(){const n=today(),p=pageFor(n);if(S.poems[n])return go('result');if(S.draft?.day!==n)S.draft={day:n,keep:[]};dark=false;
+play(){const n=today(),p=pageFor(n);if(S.poems[n])return go('result');if(S.draft?.day!==n)S.draft={day:n,keep:[],marks:[]};S.draft.marks??=[];dark=false;
   app.classList.add('writing');app.innerHTML=`${plate(n,'<button class="dim" id="clear">Clear</button>')}<div class="panel rule" id="rule"><span><small></small>${esc(p.rule)}</span><button class="red" id="ink">Black out</button></div>
-  <div class="book"><div class="cover" aria-hidden="true"><span id="p"></span>${esc(p.book)}</div><article class="page"><h3>${esc(p.book)}, ${esc(p.by)}, ${p.year}</h3><div class="words">${words(p).map((w,i)=>`<button data-w="${i}" style="--at:${Math.round(SWEEP*Math.sqrt(i/words(p).length))}ms" aria-pressed="false">${inked(w)}</button>`).join('<wbr>')}</div></article></div>
+  <div class="book"><div class="cover" aria-hidden="true"><span id="p"></span>${esc(p.book)}</div><article class="page"><h3>${esc(p.book)}, ${esc(p.by)}, ${p.year}</h3><div class="words">${words(p).map((w,i)=>`<button data-w="${i}" aria-pressed="false">${inked(w)}</button>`).join('<wbr>')}</div></article></div>
   ${S.hush?'':`<button id="hush" aria-label="Dismiss"><span id="him"></span><span class="say">Here for the poetry? Just make the best poem you can.<br>Here to compete? Take on the challenge for ×${BONUS} roses.<small>Tap to close</small></span></button>`}`;
   app.classList.add('fresh');$('#p').append(Art.mark());$('.cover').addEventListener('animationend',e=>e.currentTarget.remove());Snd.book();clearTimeout(V.c);V.c=setTimeout(()=>$('.cover')&&(Snd.cover(),Snd.flourish()),1000);
   if(!S.hush){$('#him').append(Art.avatar('talk',2));$('#hush').onclick=()=>{S.hush=true;save();$('#hush').classList.add('bye');setTimeout(()=>$('#hush')?.remove(),320)}}
-  $('.words').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const i=+b.dataset.w,k=S.draft.keep,at=k.indexOf(i);if(at<0){k.push(i);Snd.word()}else{k.splice(at,1);Snd.drop()}paint()};
-  $('#clear').onclick=()=>{if(dark){dark=false;paint();return}S.draft.keep=[];paint()};
-  $('#ink').onclick=()=>{if(!dark){dark=true;paint();const ls=[...new Set([...app.querySelectorAll('[data-w]')].map(b=>b.offsetTop))].length;Snd.ink(SWEEP/1000||.4,ls);$('#ink').disabled=true;clearTimeout(V.i);V.i=setTimeout(()=>{if(dark&&$('#ink'))$('#ink').disabled=false},SWEEP+150);return}const keep=sorted();S.poems[n]={keep,text:poem(p,keep),bonus:meets(p,keep)};S.draft=null;save();Snd.done();go('result')};V.live=false;paint();V.live=true;fit()},
+  $('.words').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;if(dark)return;
+    // tap: keep the word. Again: keep its punctuation too, if it has any. Again: let it go
+    const i=+b.dataset.w,k=S.draft.keep,m=S.draft.marks,at=k.indexOf(i);if(at<0){k.push(i);Snd.word()}else if(marked(words(p)[i])&&!m.includes(i)){m.push(i);Snd.word()}else{k.splice(at,1);S.draft.marks=m.filter(x=>x!==i);Snd.drop()}paint()};
+  $('#clear').onclick=()=>{if(dark){dark=false;paint();return}S.draft.keep=[];S.draft.marks=[];paint()};
+  $('#ink').onclick=()=>{if(!dark){dark=true;paint();Snd.ink(SWEEP/1000||.4,bars(SWEEP));$('#ink').disabled=true;clearTimeout(V.i);V.i=setTimeout(()=>{if(dark&&$('#ink'))$('#ink').disabled=false},SWEEP+150);return}const keep=sorted();const marks=S.draft.marks;S.poems[n]={keep,marks,text:poem(p,keep,marks),bonus:meets(p,keep)};S.draft=null;save();Snd.done();go('result')};V.live=false;paint();V.live=true;fit()},
 result(){const n=today(),p=pageFor(n),m=S.poems[n];if(!m)return go('play');
   app.innerHTML=`${plate(n)}<div class="host"><span id="him"></span><p class="say">${m.bonus?`Challenge complete. Your roses count ×${BONUS}.`:'Your poem is finished. See what others found on the same page.'}</p></div>
-  <div class="book"><article class="page dark"><h3>${esc(p.book)}, ${esc(p.by)}, ${p.year}</h3><div class="words">${words(p).map((w,i)=>`<button tabindex="-1" disabled aria-pressed="${m.keep.includes(i)}">${inked(w)}</button>`).join('<wbr>')}</div></article></div>
+  <div class="book"><article class="page dark"><h3>${esc(p.book)}, ${esc(p.by)}, ${p.year}</h3><div class="words">${words(p).map((w,i)=>`<button tabindex="-1" class="${m.marks?.includes(i)?'marked':''}" aria-pressed="${m.keep.includes(i)}">${inked(w)}</button>`).join('<wbr>')}</div></article></div>
   <div class="panel"><p class="poem">${esc(m.text)}</p></div><div class="row"><button class="gold" id="share">Copy to share</button><button class="red" data-go="vote">Vote on others</button></div><p class="note">Saved on this device. Next page in ${left()}</p>${testButton}`;
-  $('#him').append(Art.avatar(m.bonus?'proud':'calm',2));$('#share').onclick=()=>copy(`Pomeo ${n}, from ${p.book}\n\n“${m.text}”${m.bonus?'\n\nChallenge met: '+p.rule.toLowerCase():''}`,'Copied. Paste it anywhere.')},
+  $('#him').append(Art.avatar(m.bonus?'proud':'calm',2));bars();$('#share').onclick=()=>copy(`Pomeo ${n}, from ${p.book}\n\n“${m.text}”${m.bonus?'\n\nChallenge met: '+p.rule.toLowerCase():''}`,'Copied. Paste it anywhere.')},
 vote(){const n=today(),p=pageFor(n);
   // a steady shuffle, so nobody gets the top spot for posting first
   const list=others(n).sort((a,b)=>(a.id.charCodeAt(a.id.length-1)*37*n)%11-(b.id.charCodeAt(b.id.length-1)*37*n)%11);
@@ -77,22 +81,29 @@ friends(){app.innerHTML=`${head('Friends')}${[['Inkwell Kate','Played today',12]
 mine(){const e=Object.entries(S.poems).sort((a,b)=>b[0]-a[0]);
   app.innerHTML=`${head('My Pomeos')}<div class="panel"><label for="pen">Pen name<input id="pen" maxlength="18" autocomplete="off" placeholder="Choose a pen name"></label></div><div class="row"><span class="chip sp">${pic('flame',2)}${streak()} day streak</span><span class="chip sp">${pic('scroll',2)}${e.length} written</span></div>${e.map(([n,m])=>`<div class="li"><span class="n">${n}</span><div>${esc(m.text)}<small>${esc(pageFor(+n).book)}${m.bonus?', challenge met':''}</small></div></div>`).join('')||'<div class="panel"><p>Your finished poems will collect here.</p><button class="gold" data-go="play">Write the first one</button></div>'}`;
   $('#pen').value=S.name;$('#pen').oninput=e=>{S.name=e.target.value;save()}},
-help(){app.innerHTML=`${head('How to play')}<div class="host"><span id="him"></span><p class="say">One page from a classic book. One poem. Every day.</p></div><div class="panel"><ol><li>Everyone gets the same page from a classic book.</li><li>Tap the words you want to keep. They read in page order.</li><li>Black out the rest. What is left is your Pomeo.</li><li>Follow the day’s challenge if you like. It multiplies your roses by ${BONUS}.</li><li>Give other poems one, two or three roses. The best one is on the front page tomorrow.</li></ol></div><button class="red" data-go="play">Play today’s Pomeo</button>`;$('#him').append(Art.avatar('proud'))}};
+help(){app.innerHTML=`${head('How to play')}<div class="host"><span id="him"></span><p class="say">One page from a classic book. One poem. Every day.</p></div><div class="panel"><ol><li>Everyone gets the same page from a classic book.</li><li>Tap the words you want to keep. They read in page order. Tap again to keep a word’s punctuation too, and once more to let it go.</li><li>Black out the rest. What is left is your Pomeo. Hold a blacked-out word to peek under the ink.</li><li>Follow the day’s challenge if you like. It multiplies your roses by ${BONUS}.</li><li>Give other poems one, two or three roses. The best one is on the front page tomorrow.</li></ol></div><button class="red" data-go="play">Play today’s Pomeo</button>`;$('#him').append(Art.avatar('proud'))}};
 const sorted=()=>[...S.draft.keep].sort((a,b)=>a-b);
-function paint(){const p=pageFor(S.draft.day),k=sorted(),met=meets(p,k);save();app.querySelectorAll('[data-w]').forEach(b=>{b.setAttribute('aria-pressed',k.includes(+b.dataset.w));b.disabled=dark});
-  $('.page').classList.toggle('dark',dark);if(met&&!$('#rule').classList.contains('on')&&V.live)Snd.met();$('#rule').classList.toggle('on',met);$('#rule small').textContent=(met?`Challenge met, ×${BONUS}`:'Challenge')+(k.length?`, ${k.length} word${k.length===1?'':'s'}`:'');
+function paint(){const p=pageFor(S.draft.day),k=sorted(),met=meets(p,k);save();app.querySelectorAll('[data-w]').forEach(b=>{const i=+b.dataset.w;b.setAttribute('aria-pressed',k.includes(i));b.classList.toggle('marked',S.draft.marks.includes(i))});if(!dark)app.querySelectorAll('.inkbar').forEach(b=>b.remove());
+  $('.page').classList.toggle('dark',dark);if(met&&!$('#rule').classList.contains('on')&&V.live)Snd.met();$('#rule').classList.toggle('on',met);$('#rule small').textContent=(met?`Challenge met, ×${BONUS}`:'Challenge')+(k.length?`, ${real(p,k).length} word${real(p,k).length===1?'':'s'}`:'');
   $('#ink').disabled=!k.length;$('#clear').disabled=!k.length;$('#clear').textContent=dark?'Edit':'Clear';$('#ink').textContent=dark?'Finish':'Black out'}
+// one solid bar of ink per line, so there are no seams. With a time, the pen crosses one full line, then the next, faster and faster
+function bars(ms=0){const box=$('.words');if(!box)return 0;box.querySelectorAll('.inkbar').forEach(b=>b.remove());const L=new Map;
+  for(const b of box.querySelectorAll('button')){const y=b.offsetTop,l=L.get(y)||{a:1e9,z:0,h:b.offsetHeight};l.a=Math.min(l.a,b.offsetLeft);l.z=Math.max(l.z,b.offsetLeft+b.offsetWidth);L.set(y,l)}
+  const at=i=>ms*Math.sqrt(i/L.size);[...L].forEach(([y,l],i)=>{const d=document.createElement('i');d.className='inkbar';d.style.cssText=`top:${y}px;left:${l.a-1}px;width:${l.z-l.a+2}px;height:${l.h}px;`+(ms?`animation:stroke ${at(i+1)-at(i)}ms linear ${at(i)}ms backwards`:'');box.append(d)});return L.size}
+// press and hold a blacked-out word to peek at what was there
+const peek=e=>{const b=e.target.closest?.('.dark .words button');app.querySelectorAll('.peek').forEach(x=>x.classList.remove('peek'));if(b&&e.type==='pointerdown')b.classList.add('peek')};
+for(const e of['pointerdown','pointerup','pointercancel','pointerleave'])app.addEventListener(e,peek);app.addEventListener('contextmenu',e=>{if(e.target.closest('.words'))e.preventDefault()});
 // size the words so the whole page shows at once: the biggest text that fits, then open up the lines to fill the book
 function fit(){const w=$('.writing .words');if(!w)return;const book=$('.book'),room=()=>app.clientHeight-14-(book.offsetTop+book.offsetHeight);const set=(f,l)=>{w.style.fontSize=f+'px';w.style.lineHeight=l+'px'};
   for(let f=29;f>=18;f--){set(f,Math.round(f*1.3));if(room()>=0)break}
   const f=parseInt(w.style.fontSize);for(let l=Math.round(f*1.3);l<f*2;l++){set(f,l);if(room()<0){set(f,l-1);break}}}
-document.fonts?.ready.then(fit);
+document.fonts?.ready.then(()=>{fit();if($('.dark'))bars()});
 function go(v){clearInterval(V.t);app.className='';app.style.animation='none';void app.offsetWidth;app.style.animation='';V[v]();pics();app.scrollTop=0}
 app.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);if(e.target.id==='test')freshStart()});
 $('#start').onclick=open;
 
-for(const e of['pointerdown','touchend','click','keydown'])addEventListener(e,Snd.wake,true);Snd.off=!!S.quiet;
+for(const e of['pointerdown','touchend','click','keydown'])addEventListener(e,()=>Snd.wake(true),true);Snd.off=!!S.quiet;
 addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('.words,.vote')&&!/ink|start/.test(b.id))Snd.press()});
-Art.onpage(pan=>Snd.page(pan));Art.start($('#table'));Art.build();Art.play(true);front();Snd.hello();
-let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{Art.build();fit()},150)});
+Art.onpage(pan=>Snd.page(pan));Art.start($('#table'));Art.build();Art.play(true);front();Snd.wake();
+let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{Art.build();fit();if($('.dark'))bars()},150)});
 }

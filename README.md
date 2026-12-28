@@ -8,6 +8,7 @@ The look is chunky pixel art: a wooden table, eggshell pages, parchment letterin
 
 - `art.js` draws the table, logo, avatar and icons in code
 - `sound.js` makes every sound
+- `harpsichord.js` holds ten notes recorded from a real harpsichord, from the public domain [Versilian Community Sample Library](https://github.com/sgossner/VCSL)
 - `data.js` holds the daily pages, challenges and sample poems
 - `app.js` runs the front page, menu and game
 - `icon.png` and `icon-192.png` are drawn by `Art.icon()`

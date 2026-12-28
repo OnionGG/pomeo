@@ -30,7 +30,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .black i{font-style:normal;background:#15101f;color:transparent;box-shadow:0 0 0 1px #15101f}
 .black b{font-weight:400;background:#ffd98a;color:var(--ink);padding:0 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 #start{font-size:38px;background:var(--red);padding:10px 34px 12px;border-radius:12px;animation:beat 1.8s ease-in-out infinite}
-#start::after{content:"";position:fixed;inset:0;margin:-60px}
+#start::after{content:"";position:fixed;inset:0;margin:-20px}
 @keyframes beat{50%{transform:scale(1.05)}}
 
 /* everything after the tap */
@@ -58,9 +58,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .page h3{text-align:center;font-size:21px;color:#6d5f78;margin-bottom:8px}
 .words{font-size:25px;line-height:32px}
 .words button{display:inline;min-height:0;padding:3px 3px 4px;margin:0;background:none;color:inherit;border-radius:0;box-shadow:none;text-shadow:none;transition:background-color .12s,color .12s}
-.words button:active{transform:none;background:#ffe6b4}.words button:focus-visible{outline-offset:-2px;outline-color:var(--red)}
-.words b{font-weight:400;display:inline-block;margin:0 -2px;padding:0 2px;line-height:inherit}.words [aria-pressed=true] b{background:var(--gold);color:var(--ink)}
-.words button{background:linear-gradient(#15101f,#15101f) no-repeat 0 0/0 100%}.dark .words button{background-size:100% 100%;color:#15101f}
+.words button:active{transform:none}.words button:focus-visible{outline-offset:-2px;outline-color:var(--red)}
+.words{position:relative}.words b{font-weight:400}.words b,.words span{display:inline-block;line-height:inherit}
+.words [aria-pressed=true]:not(.marked) b,.words .marked span{background:var(--gold);color:var(--ink);margin:0 -2px;padding:0 2px;position:relative;z-index:2}
+.inkbar{position:absolute;z-index:1;background:#15101f;pointer-events:none;transform-origin:0 50%}@keyframes stroke{from{transform:scaleX(0)}}
+.words .peek{position:relative;z-index:3;background:#ffe6b4!important}.words,.words *{-webkit-touch-callout:none}
 .row{display:flex;gap:9px;align-items:center}.row>button{flex:1;white-space:nowrap;padding-inline:8px}
 .poem{font-size:31px;line-height:1.08;text-align:center;text-wrap:balance}
 .seg{display:flex;gap:7px;flex:none}.seg button{flex:1;padding-inline:6px;background:#5a4153}.seg [aria-pressed=true]{background:var(--orange)}
@@ -114,8 +116,6 @@ ol{margin:0;padding-left:1.3em}li{margin:.3em 0}
 #app.writing{padding-bottom:12px;gap:10px}.writing .book{margin-bottom:0}.writing .page{padding:10px 12px 12px}.writing .page h3{margin-bottom:4px;font-size:20px}
 .writing .words button{padding-block:0;line-height:1.22}.rule #ink{flex:none;white-space:nowrap}.rule.on small{color:#8fe0a8}
 .rule{padding:8px 8px 11px 14px}
-/* the ink crosses the page word by word, each stroke left to right, quicker and quicker (--at is set in app.js) */
-.writing .words button{transition:none}.writing .dark .words button{transition:background-size .15s linear var(--at),color 0s calc(var(--at) + .12s)}
 .writing .words [aria-pressed=true] b{animation:keep .22s cubic-bezier(.2,1.6,.4,1)}@keyframes keep{from{transform:scale(.88)}}
 /* the menu rises in one piece after another as the pages clear */
 .arrive{animation:none!important}.arrive>*{animation:rise .75s cubic-bezier(.16,1,.3,1) backwards}
