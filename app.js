@@ -36,29 +36,31 @@ function close(){document.body.classList.remove('open');app.hidden=true;Art.scat
 
 /* ---------- screens ---------- */
 const head=t=>`<div class="bar"><button class="dim" data-go="menu">Back</button><h2>${t}</h2></div>`;
+const plate=n=>`<div class="bar"><button class="dim" data-go="menu">Back</button><h2 class="plate" aria-label="Pomeo ${n}">Pomeo <b>${n}</b></h2></div>`;
 const SAMPLE='<p class="note">Sample players, until Pomeo is online</p>';
 let tab='yesterday',dark=false;
 const V={
 menu(){const n=today(),p=pageFor(n),done=S.poems[n];app.classList.add('menu');
   app.innerHTML=`<div class="bar"><button class="dim" id="home">Table</button><span class="sp"></span><span class="chip" aria-label="${streak()} day streak">${pic('flame',2)}${streak()}</span><button class="dim" id="mute" aria-pressed="${!S.quiet}">Sound ${S.quiet?'off':'on'}</button></div><div id="mark"></div>
-  <div class="host"><span id="him"></span><p class="say">${done?`Lovely work. The next page lands in ${left()}.`:`Today’s book is ${esc(p.book)}. Be ruthless.`} <button class="link" data-go="help">How to play</button></p></div>
-  <button class="play" data-go="${done?'result':'play'}"><strong>${done?'See today’s Pomeo':S.draft?.day===n&&S.draft.keep.length?'Finish today’s Pomeo':'Play today’s Pomeo'}</strong><span>Number ${n}. ${esc(p.rule)} for ×${BONUS} roses</span></button>
-  <div class="grid"><button data-go="vote">${pic('rose')}Vote on poems</button><button data-go="board">${pic('crown')}Leaderboard</button><button data-go="friends">${pic('friends')}Friends</button><button data-go="mine">${pic('scroll')}My Pomeos</button></div>${testButton}`;
-  $('#mark').append(Art.logo());const him=$('#him'),show=o=>him.isConnected&&him.replaceChildren(Art.avatar(o));show(done?'proud':'talk');let k=0;clearInterval(V.t);V.t=setInterval(()=>{k++;const f=k%64;show(k<9?(k%2?'talk':'calm'):f<8?'sly':f>30&&f<36?'proud':f>50&&f<56?'cross':'calm')},190);
+  <div class="host"><span id="him"></span><p class="say"><strong>${esc(p.book)}</strong>${esc(p.fact)}</p></div>
+  <button class="play" data-go="${done?'result':'play'}"><strong>${done?'See':S.draft?.day===n&&S.draft.keep.length?'Finish':'Play'} Pomeo ${n}</strong><hr><small>${done?'Next page in':'Challenge'}</small><span>${done?left():esc(p.rule)}</span></button>
+  <div class="grid"><button data-go="vote">${pic('rose')}Vote on poems</button><button data-go="board">${pic('crown')}Leaderboard</button><button data-go="friends">${pic('friends')}Friends</button><button data-go="mine">${pic('scroll')}My Pomeos</button></div><button class="link how" data-go="help">How to play</button>${testButton}`;
+  $('#mark').append(Art.logo());const him=$('#him'),show=o=>him.isConnected&&him.replaceChildren(Art.avatar(o));show(done?'proud':'talk');let k=0;clearInterval(V.t);V.t=setInterval(()=>{k++;const f=k%64;show(k<9?(k%2?'talk':'calm'):f>30&&f<36?'proud':f>50&&f<56?'sly':'calm')},190);
   $('#home').onclick=close;$('#mute').onclick=e=>{S.quiet=!S.quiet;save();Snd.off=S.quiet;e.target.textContent='Sound '+(S.quiet?'off':'on');e.target.setAttribute('aria-pressed',!S.quiet)}},
 play(){const n=today(),p=pageFor(n);if(S.poems[n])return go('result');if(S.draft?.day!==n)S.draft={day:n,keep:[]};dark=false;
-  app.innerHTML=`${head('Number '+n)}<div class="panel rule" id="rule"><span>${esc(p.rule)}</span><b></b></div>
+  app.innerHTML=`${plate(n)}<div class="panel rule" id="rule"><span><small>Challenge</small>${esc(p.rule)}</span><b></b></div>
   <div class="book"><div class="cover" aria-hidden="true"><span id="p"></span>${esc(p.book)}</div><article class="page"><h3>${esc(p.book)}, ${esc(p.by)}, ${p.year}</h3><div class="words">${words(p).map((w,i)=>`<button data-w="${i}" aria-pressed="false">${esc(w)}</button>`).join('<wbr>')}</div></article></div>
-  <div class="panel live"><p id="line"></p><div class="row"><button class="dim" id="undo">Undo</button><button class="dim" id="clear">Clear</button><button class="red" id="ink">Black out</button></div></div>`;
+  <div class="panel live">${S.hush?'':`<button id="hush" aria-label="Dismiss"><span id="him"></span><span class="say">Here for the poetry? Just make the best poem you can.<br>Here to compete? Take on the challenge for ×${BONUS} roses.<small>Tap to close</small></span></button>`}<p id="line"></p><div class="row"><button class="dim" id="undo">Undo</button><button class="dim" id="clear">Clear</button><button class="red" id="ink">Black out</button></div></div>`;
   app.classList.add('fresh');$('#p').append(Art.mark());Snd.book();clearTimeout(V.c);V.c=setTimeout(()=>$('.cover')&&Snd.cover(),1000);
+  if(!S.hush){$('#him').append(Art.avatar('talk',2));$('#hush').onclick=()=>{S.hush=true;save();$('#hush').classList.add('bye');setTimeout(()=>$('#hush')?.remove(),320)}}
   $('.words').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const i=+b.dataset.w,k=S.draft.keep,at=k.indexOf(i);if(at<0){k.push(i);Snd.word()}else{k.splice(at,1);Snd.drop()}paint()};
   $('#undo').onclick=()=>{S.draft.keep.pop();paint()};$('#clear').onclick=()=>{if(dark){dark=false;paint();return}S.draft.keep=[];paint()};
   $('#ink').onclick=()=>{if(!dark){dark=true;paint();Snd.ink();$('.page').scrollIntoView({block:'start',behavior:'smooth'});return}const keep=sorted();S.poems[n]={keep,text:poem(p,keep),bonus:meets(p,keep)};S.draft=null;save();Snd.done();go('result')};paint()},
 result(){const n=today(),p=pageFor(n),m=S.poems[n];if(!m)return go('play');
-  app.innerHTML=`${head('Number '+n)}<div class="host"><span id="him"></span><p class="say">${m.bonus?`Challenge met. Your roses count ×${BONUS}.`:'You ignored the challenge. Very artistic.'}</p></div>
+  app.innerHTML=`${plate(n)}<div class="host"><span id="him"></span><p class="say">${m.bonus?`Challenge complete. Your roses count ×${BONUS}.`:'Your poem is finished. See what others found on the same page.'}</p></div>
   <div class="book"><article class="page dark"><h3>${esc(p.book)}</h3><div class="words">${words(p).map((w,i)=>`<button tabindex="-1" disabled aria-pressed="${m.keep.includes(i)}">${esc(w)}</button>`).join('<wbr>')}</div></article></div>
   <div class="panel"><p class="poem">${esc(m.text)}</p></div><div class="row"><button class="gold" id="share">Copy to share</button><button class="red" data-go="vote">Vote on others</button></div><p class="note">Saved on this device. Next page in ${left()}</p>${testButton}`;
-  $('#him').append(Art.avatar(m.bonus?'proud':'cross',2));$('#share').onclick=()=>copy(`Pomeo ${n}, from ${p.book}\n\n“${m.text}”${m.bonus?'\n\nChallenge met: '+p.rule.toLowerCase():''}`,'Copied. Paste it anywhere.')},
+  $('#him').append(Art.avatar(m.bonus?'proud':'calm',2));$('#share').onclick=()=>copy(`Pomeo ${n}, from ${p.book}\n\n“${m.text}”${m.bonus?'\n\nChallenge met: '+p.rule.toLowerCase():''}`,'Copied. Paste it anywhere.')},
 vote(){const n=today(),p=pageFor(n);
   // a steady shuffle, so nobody gets the top spot for posting first
   const list=others(n).sort((a,b)=>(a.id.charCodeAt(a.id.length-1)*37*n)%11-(b.id.charCodeAt(b.id.length-1)*37*n)%11);
@@ -72,7 +74,7 @@ friends(){app.innerHTML=`${head('Friends')}${[['Inkwell Kate','Played today',12]
 mine(){const e=Object.entries(S.poems).sort((a,b)=>b[0]-a[0]);
   app.innerHTML=`${head('My Pomeos')}<div class="panel"><label for="pen">Pen name<input id="pen" maxlength="18" autocomplete="off" placeholder="Choose a pen name"></label></div><div class="row"><span class="chip sp">${pic('flame',2)}${streak()} day streak</span><span class="chip sp">${pic('scroll',2)}${e.length} written</span></div>${e.map(([n,m])=>`<div class="li"><span class="n">${n}</span><div>${esc(m.text)}<small>${esc(pageFor(+n).book)}${m.bonus?', challenge met':''}</small></div></div>`).join('')||'<div class="panel"><p>Your finished poems will collect here.</p><button class="gold" data-go="play">Write the first one</button></div>'}`;
   $('#pen').value=S.name;$('#pen').oninput=e=>{S.name=e.target.value;save()}},
-help(){app.innerHTML=`${head('How to play')}<div class="host"><span id="him"></span><p class="say">I am Pomeo. I cross things out.</p></div><div class="panel"><ol><li>Everyone gets the same page from a classic book.</li><li>Tap the words you want to keep. They read in page order.</li><li>Black out the rest. What is left is your Pomeo.</li><li>Follow the day’s challenge if you like. It multiplies your roses by ${BONUS}.</li><li>Give other poems one, two or three roses. The best one is on the front page tomorrow.</li></ol></div><button class="red" data-go="play">Play today’s Pomeo</button>`;$('#him').append(Art.avatar('proud'))}};
+help(){app.innerHTML=`${head('How to play')}<div class="host"><span id="him"></span><p class="say">One page from a classic book. One poem. Every day.</p></div><div class="panel"><ol><li>Everyone gets the same page from a classic book.</li><li>Tap the words you want to keep. They read in page order.</li><li>Black out the rest. What is left is your Pomeo.</li><li>Follow the day’s challenge if you like. It multiplies your roses by ${BONUS}.</li><li>Give other poems one, two or three roses. The best one is on the front page tomorrow.</li></ol></div><button class="red" data-go="play">Play today’s Pomeo</button>`;$('#him').append(Art.avatar('proud'))}};
 const sorted=()=>[...S.draft.keep].sort((a,b)=>a-b);
 function paint(){const p=pageFor(S.draft.day),k=sorted(),met=meets(p,k);save();app.querySelectorAll('[data-w]').forEach(b=>{b.setAttribute('aria-pressed',k.includes(+b.dataset.w));b.disabled=dark});
   $('.page').classList.toggle('dark',dark);$('#line').textContent=poem(p,k)||'Tap the words you want to keep';$('#rule').classList.toggle('on',met);$('#rule b').textContent=met?`×${BONUS} on`:`${k.length} word${k.length===1?'':'s'}`;
